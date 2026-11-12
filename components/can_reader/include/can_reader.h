@@ -2,5 +2,5 @@
 
 #include <stdint.h>
 
-void twai_configure(void);
+void twai_init(void);
 uint8_t twai_get_engine_temp();

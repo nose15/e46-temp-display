@@ -59,7 +59,7 @@ static inline uint8_t calculate_engine_temp(uint8_t reading) {
     return reading * 0.75 - 48;
 }
 
-void twai_configure(void) {
+void twai_init(void) {
     twai_node_handle_t node_handle = NULL;
 
     twai_event_callbacks_t user_cbs = {
