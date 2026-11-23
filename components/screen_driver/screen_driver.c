@@ -77,7 +77,7 @@ void screen_init() {
     ESP_LOGI(LOGGING_TAG, "Backlight initialized");
 }
 
-void screen_print_character(char character, uint8_t posY, uint8_t posX) {
+void screen_print_character(const char character, const uint8_t posY, const uint8_t posX) {
     const uint8_t position = 0x80 + (posY << 6) + posX;
     const uint8_t display_char_sequence[4] = { 0x80, position, 0x40, (uint8_t)character };
     ESP_ERROR_CHECK(i2c_master_transmit(display_dev_handle, display_char_sequence, 4, 100));
