@@ -110,43 +110,56 @@ static void notify_temp(void) {
     ESP_LOGI(LOGGING_TAG, "engine temp %u C", (unsigned)atomic_load(&engine_temp));
 }
 
+static inline int on_gap_connect(struct ble_gap_event *event) {
+    if (event->connect.status != 0) {
+        ESP_LOGW(LOGGING_TAG, "connection failed, status %d", event->connect.status);
+        start_advertising();
+    } else {
+        ESP_LOGI(LOGGING_TAG, "connected, handle %d", event->connect.conn_handle);
+    }
+    return 0;
+}
+
+static inline int on_gap_disconnect(struct ble_gap_event *event) {
+    ESP_LOGI(LOGGING_TAG, "disconnected, reason %d", event->disconnect.reason);
+    subscriber = BLE_HS_CONN_HANDLE_NONE;
+    start_advertising();
+    return 0;
+}
+
+static inline int on_gap_subscribe(struct ble_gap_event *event) {
+    if (event->subscribe.attr_handle != temp_value_handle) {
+        return 0;
+    }
+    if (event->subscribe.cur_notify) {
+        subscriber = event->subscribe.conn_handle;
+        ESP_LOGI(LOGGING_TAG, "subscribed to engine temp");
+        ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &temp_update_event);
+    } else if (event->subscribe.conn_handle == subscriber) {
+        subscriber = BLE_HS_CONN_HANDLE_NONE;
+        ESP_LOGI(LOGGING_TAG, "unsubscribed from engine temp");
+    }
+    return 0;
+}
+
+static inline int on_gap_adv_complete(struct ble_gap_event *event) {
+    (void)event;
+    start_advertising();
+    return 0;
+}
+
 static int gap_event(struct ble_gap_event *event, void *arg) {
     (void)arg;
 
     switch (event->type) {
     case BLE_GAP_EVENT_CONNECT:
-        if (event->connect.status != 0) {
-            ESP_LOGW(LOGGING_TAG, "connection failed, status %d", event->connect.status);
-            start_advertising();
-        } else {
-            ESP_LOGI(LOGGING_TAG, "connected, handle %d", event->connect.conn_handle);
-        }
-        return 0;
-
+        return on_gap_connect(event);
     case BLE_GAP_EVENT_DISCONNECT:
-        ESP_LOGI(LOGGING_TAG, "disconnected, reason %d", event->disconnect.reason);
-        subscriber = BLE_HS_CONN_HANDLE_NONE;
-        start_advertising();
-        return 0;
-
+        return on_gap_disconnect(event);
     case BLE_GAP_EVENT_SUBSCRIBE:
-        if (event->subscribe.attr_handle != temp_value_handle) {
-            return 0;
-        }
-        if (event->subscribe.cur_notify) {
-            subscriber = event->subscribe.conn_handle;
-            ESP_LOGI(LOGGING_TAG, "subscribed to engine temp");
-            ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &temp_update_event);
-        } else if (event->subscribe.conn_handle == subscriber) {
-            subscriber = BLE_HS_CONN_HANDLE_NONE;
-            ESP_LOGI(LOGGING_TAG, "unsubscribed from engine temp");
-        }
-        return 0;
-
+        return on_gap_subscribe(event);
     case BLE_GAP_EVENT_ADV_COMPLETE:
-        start_advertising();
-        return 0;
-
+        return on_gap_adv_complete(event);
     default:
         return 0;
     }
