@@ -89,7 +89,7 @@ void screen_print_string_at_start(const char *str) {
     }
 }
 
-void screen_change_backlight_color(uint8_t rgb[3]) {
+void screen_change_backlight_color(const uint8_t *rgb) {
     for (uint8_t i = 1; i < 4; i++) {
         const uint8_t command_word[2] = { i, rgb[i - 1] };
         vTaskDelay(pdMS_TO_TICKS(20));
