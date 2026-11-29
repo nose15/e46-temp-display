@@ -1,3 +1,7 @@
+/*
+    Version: 1.0
+*/
+
 #include <stdint.h>
 #include "freertos/FreeRTOS.h"
 #include <stdlib.h>
