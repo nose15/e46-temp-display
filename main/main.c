@@ -6,7 +6,7 @@
 #include "screen_driver.h"
 #include "bluetooth_broadcast.h"
 
-static uint8_t bmw_rgb[3] = { 255, 126, 0 };
+static uint8_t bmw_rgb[3] = { 255, 63, 0 };
 
 void app_main(void) {
     twai_init();
@@ -18,7 +18,7 @@ void app_main(void) {
     uint8_t engine_temp = 0;
     char temp_str[16];
 
-    for (uint8_t i = 0;; i++) {
+    while (true) {
         engine_temp = twai_get_engine_temp();
 
         itoa(engine_temp, temp_str, 10);
