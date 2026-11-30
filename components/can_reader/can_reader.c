@@ -56,7 +56,11 @@ static inline uint8_t calculate_engine_temp(uint8_t reading) {
         https://www.ms4x.net/index.php?title=Siemens_MS42_CAN_Bus
     */
 
-    return reading * 0.75 - 48;
+    int8_t temp = (int8_t)(reading * 0.75 - 48);
+    if (temp < 0) {
+        return 0;
+    }
+    return (uint8_t)temp;
 }
 
 void twai_init(void) {

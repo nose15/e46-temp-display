@@ -77,23 +77,44 @@ void screen_init() {
     ESP_LOGI(LOGGING_TAG, "Backlight initialized");
 }
 
-void screen_print_character(const char character, const uint8_t posY, const uint8_t posX) {
+esp_err_t screen_print_character(const char character, const uint8_t posY, const uint8_t posX) {
     const uint8_t position = 0x80 + (posY << 6) + posX;
     const uint8_t display_char_sequence[4] = { 0x80, position, 0x40, (uint8_t)character };
-    ESP_ERROR_CHECK(i2c_master_transmit(display_dev_handle, display_char_sequence, 4, 100));
+    esp_err_t err = i2c_master_transmit(display_dev_handle, display_char_sequence, 4, 100);
+    if (err != ESP_OK) {
+        ESP_LOGW(LOGGING_TAG, "failed to print character, error %s", esp_err_to_name(err));
+    }
+    return err;
 }
 
 void screen_print_string_at_start(const char *str) {
-    for (uint8_t i = 0; i < strlen(str); i++) {
-        screen_print_character(str[i], 0, i);
+    static uint8_t previous_len = 0;
+    const uint8_t len = (uint8_t)strlen(str);
+
+    for (uint8_t i = 0; i < len; i++) {
+        if (screen_print_character(str[i], 0, i) != ESP_OK) {
+            return;
+        }
     }
+
+    for (uint8_t i = len; i < previous_len; i++) {
+        if (screen_print_character(' ', 0, i) != ESP_OK) {
+            return;
+        }
+    }
+
+    previous_len = len;
 }
 
 void screen_change_backlight_color(const uint8_t *rgb) {
     for (uint8_t i = 1; i < 4; i++) {
         const uint8_t command_word[2] = { i, rgb[i - 1] };
         vTaskDelay(pdMS_TO_TICKS(20));
-        ESP_ERROR_CHECK(i2c_master_transmit(backlight_dev_handle, command_word, 2, 100));
+        esp_err_t err = i2c_master_transmit(backlight_dev_handle, command_word, 2, 100);
+        if (err != ESP_OK) {
+            ESP_LOGW(LOGGING_TAG, "failed to change backlight color, error %s", esp_err_to_name(err));
+            return;
+        }
     }
 
     ESP_LOGI(LOGGING_TAG, "Backlight color changed to RGB(%d, %d, %d)", rgb[0], rgb[1], rgb[2]);
